@@ -1,0 +1,26 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: shopflow_postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: ${SHOPFLOW_DB_PASSWORD:?Set SHOPFLOW_DB_PASSWORD}
+      POSTGRES_DB: shopflow_db
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - shopflow_pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d shopflow_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  shopflow_pgdata:

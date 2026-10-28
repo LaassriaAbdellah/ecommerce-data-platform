@@ -4,13 +4,13 @@ Projet pédagogique Data Engineering sous Windows et VS Code, pour un PC de 8 Go
 
 ## État du projet
 
-Phase 0 terminée ; **phase 1 en cours** : données Olist présentes, exploration Jupyter Orders/Customers et validateurs Python/Pandas Orders, Customers, Order Items, Payments, Products, Sellers, Reviews, Geolocation et Category Translation mutualisés existants. Aucun pipeline PostgreSQL, orchestration ou streaming implémenté. Voir [la roadmap](AGENTS.md), [la progression](docs/PROGRESS.md) et [les décisions](docs/ARCHITECTURE_DECISIONS.md).
+Phase 0 terminée ; **phase 1 documentée, en attente de validation finale** : données Olist présentes, exploration Jupyter Orders/Customers et validateurs Python/Pandas Orders, Customers, Order Items, Payments, Products, Sellers, Reviews, Geolocation et Category Translation mutualisés existants. Aucun pipeline PostgreSQL, orchestration ou streaming implémenté. Voir [la roadmap](AGENTS.md), [la progression](docs/PROGRESS.md) et [les décisions](docs/ARCHITECTURE_DECISIONS.md).
 
 Projet officiel : C:\Users\PC\Documents\Projets stage\ecommerce-data-platform. Utiliser exclusivement son .venv. D: est exclu du développement ; ne pas accéder à ses fichiers ni les modifier.
 
 ## Données et organisation
 
-Source déclarée : [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). Les neuf CSV sont présents dans data/, non suivis par Git. Provenance détaillée et conditions/licence restent à documenter.
+Source déclarée : [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). Les neuf CSV sont présents dans data/, non suivis par Git. Provenance, période observée et licence vérifiée documentées dans [DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md). Les fichiers locaux restent ignorés par Git.
 
 - notebooks/01_data_exploration.ipynb : exploration des commandes, dates, statuts, doublons et références clients.
 - src/validation/orders_validator.py : validate_orders(orders, customers) et point d'entrée main().
@@ -19,6 +19,15 @@ Source déclarée : [Brazilian E-Commerce Public Dataset by Olist](https://www.k
 - sql/ et docker/ : emplacements préparés, aucun service configuré.
 - requirements.txt : dépendances existantes, Pandas et ipykernel verrouillés sur les versions installées.
 - .env.example : modèle sans secret, non chargé automatiquement ; .gitkeep conserve les dossiers vides.
+
+## Documentation technique de phase 1
+
+- [Dictionnaire des données](docs/DATA_DICTIONARY.md) : neuf sources, 52 colonnes, types et nulls observés, sens prudent des champs, contrats de validation et incertitudes.
+- [Modèle relationnel source](docs/SOURCE_DATA_MODEL.md) : diagramme Mermaid, clés candidates et cardinalités observées, relations obligatoires/facultatives et risques de multiplication des lignes.
+- [Provenance et licence](docs/DATA_PROVENANCE.md) : publication Olist/Kaggle, licence affichée CC BY-NC-SA 4.0, conditions, période locale et inventaire SHA256 ; téléchargement/version exacte et droits d'un usage particulier non présumés.
+- [Bilan qualité global](docs/PHASE1_QUALITY_SUMMARY.md) : neuf rapprochements CSV/rapports et décisions métier avant ingestion.
+
+La mention de documents absents dans le bilan précédent décrit son état historique ; le dictionnaire et le schéma source sont maintenant fournis. SOURCE_DATA_MODEL.md décrit les CSV existants, pas une architecture PostgreSQL ou des contraintes officielles garanties. Aucune transformation ou table nouvelle créée ; phase 2 non commencée.
 
 ## Environnement et dépendances
 
@@ -312,7 +321,7 @@ Les indicateurs listent aussi les catégories inutilisées, les libellés anglai
 .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
 ```
 
-Résultats actuels (2026-10-24) : suite complète **569 passed in 18.06s** (540 tests existants et 29 nouveaux cas Category Translation). pip check sans incohérence. Couverture encore partielle des autres validateurs.
+Résultats actuels (2026-10-24) : suite complète **569 passed in 15.01s** (suite existante relancée pour la documentation, aucun test modifié). pip check sans incohérence. Couverture encore partielle des autres validateurs.
 
 ## Git, ressources et suite
 
@@ -325,6 +334,6 @@ Seul data/.gitkeep est suivi sous data/. Le notebook, le module et les tests de 
 
 Dépôt : https://github.com/LaassriaAbdellah/ecommerce-data-platform ; HEAD vérifié : 7df7e27. Documentation en français ; code et noms techniques en anglais, snake_case, tests test_*.py.
 
-Exploration order_items réalisée en lecture seule le 2026-10-24 : voir [le rapport](docs/ORDER_ITEMS_EXPLORATION.md) et notebooks/02_order_items_exploration.ipynb. Le validateur est désormais implémenté et ses résultats attendent validation de l'étudiant ; Products est désormais implémenté et testé ; ses résultats attendent validation. Sellers est désormais implémenté et testé, en attente de validation. Reviews est désormais implémenté et testé, en attente de validation. Geolocation est désormais implémenté et testé, en attente de validation ; aucun dataset suivant commencé. Cela ne modifie pas la roadmap : restent notamment les contrôles inter-tables, la vérification de reconstruction des dépendances, le dictionnaire, le schéma source et les cas limites. Aucun PostgreSQL ni phase suivante lancé. Aucun service lourd requis ; Docker/WSL2 restent à vérifier lors d'une phase qui en a besoin.
+Exploration order_items réalisée en lecture seule le 2026-10-24 : voir [le rapport](docs/ORDER_ITEMS_EXPLORATION.md) et notebooks/02_order_items_exploration.ipynb. Le validateur est désormais implémenté et ses résultats attendent validation de l'étudiant ; Products est désormais implémenté et testé ; ses résultats attendent validation. Sellers est désormais implémenté et testé, en attente de validation. Reviews est désormais implémenté et testé, en attente de validation. Geolocation est désormais implémenté et testé, en attente de validation ; aucun dataset suivant commencé. Cela ne modifie pas la roadmap : restent notamment les contrôles inter-tables, la vérification de reconstruction des dépendances, les cas limites et les décisions d'ingestion ; dictionnaire et schéma source désormais documentés. Aucun PostgreSQL ni phase suivante lancé. Aucun service lourd requis ; Docker/WSL2 restent à vérifier lors d'une phase qui en a besoin.
 
 Les événements de streaming futurs seront synthétiques et séparés des sources historiques ; les paiements en BRL ne sont pas automatiquement un chiffre d'affaires comptable.

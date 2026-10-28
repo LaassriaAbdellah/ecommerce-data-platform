@@ -1,5 +1,54 @@
 # Progression — E-Commerce Data Platform
 
+## Bilan courant — documentation technique finale de phase 1 — 2026-10-24
+
+- Phase : 1 ; tâche autorisée : finaliser la documentation technique ; statut : DONE. Documentation des neuf sources et bilan disponibles, validation finale utilisateur attendue. Aucune phase 2 commencée.
+- Créés : docs/DATA_DICTIONARY.md, docs/SOURCE_DATA_MODEL.md, docs/DATA_PROVENANCE.md. Modifiés parmi les fichiers existants : README.md et docs/PROGRESS.md uniquement. Bilan qualité précédent conservé comme état historique.
+- AGENTS.md, progression, bilan et règles des validateurs examinés. Types/nulls et volumes des neuf CSV recalculés en lecture seule par blocs de 100 000 lignes ; empreintes SHA256 par blocs de 1 Mio.
+- Dictionnaire : neuf tables et 52 colonnes, rôles, types Pandas inférés sur les fichiers complets, nulls, significations prudentes, contrats d'absence, règles, clés candidates et particularités. Types CSV/Pandas distincts des types SQL ; préfixes texte, compteurs Products float64 à cause des nulls, dates sources textuelles.
+- Incertitudes explicites : devise BRL comme convention du projet sans champ currency, fuseau non renseigné, CRS non confirmé, périmètre des mesures produit et événement exact de certains timestamps. Aucune signification officielle inventée.
+- Modèle source Mermaid à neuf entités, sans marqueur de contrainte SQL officielle ; dictionnaire des clés observées, relations d'identifiants obligatoires et couvertures facultatives. Customers/Orders 1:1 au grain customer_id, pas personne.
+- Cardinalités recalculées : Items 0..21 par commande (775 sans), Payments 0..29 (une sans), Reviews 0..3 (768 sans). Produits 1..527 lignes Item, vendeurs 1..2033 dans l'extrait actuel ; ces minima ne deviennent pas des obligations universelles.
+- Avis partagés/multiples, paiements multiples et jointures Items×Payments×Reviews documentés ; pas d'unicité du préfixe Geolocation ni anglais Translation. Aucune table ou transformation créée.
+- Provenance : fiche officielle Kaggle olistbr/brazilian-ecommerce vérifiée via extraits indexés de sa Data Card ; éditeur Olist avec trois collaborateurs non identifiés individuellement, période publiée 2016–2018, licence affichée CC BY-NC-SA 4.0.
+- Conditions paraphrasées d'après le résumé officiel Creative Commons : attribution, lien licence/modifications, usage non commercial et partage des adaptations sous conditions ; pas de permission de redistribution inconditionnelle ni de licence du code appliquée aux données.
+- Période locale recalculée sur order_purchase_timestamp : 2016-09-04 21:15:19 à 2018-10-17 17:30:18. Distinction avec les autres événements (réponses Reviews ultérieures, échéances Item en 2020).
+- Limites de traçabilité : date/méthode/version du téléchargement initial, manifeste officiel et correspondance d'archive non confirmés. Inventaire local de neuf fichiers avec lignes/octets/SHA256 fourni, sans prétendre prouver l'origine de chaque octet.
+- README : liens vers les trois nouveaux documents et le bilan, état de phase 1 documentée en attente de validation, phase 2 non démarrée ; provenance/licence actualisées sans supprimer les limites.
+- Tests réellement exécutés : .venv/Scripts/python.exe -B -m pytest -q -p no:cacheprovider ; 569 passed in 15.01s. .venv/Scripts/python.exe -B -m pip check : No broken requirements found.
+- Contrôles : 60 empreintes SHA256 protégées inchangées (sources, CSV validés, rapports, validateurs/helpers/tests/notebooks). Concordance de l'inventaire 52 champs/neuf fichiers et liens locaux vérifiée.
+- Diagramme : bloc Mermaid et structure des neuf entités contrôlés ; aucun moteur de rendu Mermaid installé/lancé. Prévisualisation visuelle GitHub/VS Code restant à confirmer par l'étudiant.
+- Ressources : espace initial C: 3,133 Gio. Aucun dataset téléchargé, paquet installé, source/validateur/test/rapport modifié, accès D:, commit/push ou nouvelle table.
+- Prochaine action : attendre validation de cette documentation et de ses incertitudes ; obtenir un accord explicite avant toute tâche de phase 2.
+
+## Historique antérieur
+Les mentions ci-dessous de dictionnaire, modèle source ou provenance manquants décrivent l'état antérieur. SOURCE_DATA_MODEL.md fournit maintenant le schéma des CSV ; il ne crée pas l'architecture d'ingestion de phase 2.
+
+## Bilan courant — bilan qualité global de phase 1 — 2026-10-24
+
+- Phase : 1 ; tâche autorisée : bilan global en lecture seule ; statut : DONE. Exploration/validation des neuf datasets réalisée ; clôture du bilan en attente de validation utilisateur. Aucun début de phase 2.
+- Créé : docs/PHASE1_QUALITY_SUMMARY.md. Modifié parmi les fichiers existants : docs/PROGRESS.md uniquement. Les autres changements Git étaient préexistants et sont préservés.
+- Neuf rapports JSON et neuf CSV validés lus. Pour chacun : total/valid/review, nombres de lignes source/validé, quality_issue_count, quality_status, listes JSON de motifs et toutes les occurrences par règle concordent exactement. Lecture des colonnes de qualité par blocs de 100 000 lignes ; aucun main() de validateur relancé.
+- Totaux : Orders 99 441/99 168/273 ; Customers 99 441/99 441/0 ; Items 112 650/112 650/0 ; Payments 103 886/103 886/0 ; Products 32 951/32 951/0 ; Sellers 3 095/3 095/0 ; Reviews 99 224/99 224/0 ; Geolocation 1 000 163/1 000 163/0 ; Category Translation 71/71/0 (total/valid/review).
+- Volume physique cumulé : 1 550 922 lignes à grains différents, pas un KPI métier global.
+- Distinction documentée : contrat structurel/intégrité, cohérence/complétude conditionnelle déjà incluse dans Orders, indicateurs métier et couverture. Orders a 274 déclenchements sur 273 review ; aucune reclassification ou modification des règles.
+- Inventaire intégral des règles et indicateurs existants dans le rapport. Principales décisions : manques Products (611 produits avec au moins un manque), catégories sans traduction (13 produits sur deux catégories, séparés des 610 sans catégorie), paiements zéro/not_defined, avis multiples et chronologies, doublons et dispersion Geolocation.
+- Neuf relations recalculées sur les sources : Orders→Customers, Items→Orders/Products/Sellers, Payments→Orders, Reviews→Orders, Products→Translation, Sellers/Customers→Geolocation.
+- Zéro identifiant orphelin renseigné sur les six relations obligatoires ; tous les customers_id, produits et vendeurs sont utilisés. Contrôles de couverture facultative séparés : 13 produits à catégorie non traduite, sept vendeurs et 278 clients à préfixe absent de Geolocation.
+- Complétude inverse : 775 commandes sans article (603 unavailable, 164 canceled, cinq created, deux invoiced, une shipped) ; une commande delivered sans paiement ; 768 commandes sans avis dont 646 delivered.
+- Risque de multiplication : 9 803 commandes multi-Items, 2 961 multi-paiements et 275 cumulant les deux ; aucune jointure brute Items×Payments×Reviews pour les agrégats.
+- Contrôles métier complémentaires réels : 383 transports nuls, 127 échéances avant approbation, 10 423 remises après échéance, quatre échéances en 2020 ; 7 826 commandes delivered livrées après estimation, sans calcul de taux ni nouveau rejet.
+- Dates Orders absentes par colonne et tous statuts : approbation 160, transporteur 1 783, livraison 2 965, achat/estimation zéro ; différencier les seuils conditionnels delivered existants.
+- Limites explicites : pas de réconciliation monétaire ni garantie de correction linguistique/géographique, indicateurs sauvegardés non tous recalculés, fraîcheur non prouvée par seule concordance CSV/JSON, pas de garantie de couverture exhaustive des tests.
+- docs/DATA_DICTIONARY.md et docs/ARCHITECTURE.md absents de l'état inspecté ; dictionnaire consolidé, schéma source et provenance/licence restent des compléments documentaires de la roadmap. Ne pas les déclarer réalisés ; ne pas créer d'architecture dans cette mission.
+- Tests réellement exécutés : .venv/Scripts/python.exe -B -m pytest -q -p no:cacheprovider ; 569 passed in 19.70s. .venv/Scripts/python.exe -B -m pip check : No broken requirements found.
+- Intégrité : 60 empreintes SHA256 protégées inchangées, incluant tous les sources/CSV validés/rapports et le code/tests/notebooks existants. Aucun fichier de données corrigé ou supprimé.
+- Ressources : espace initial C: 3,140 Gio ; aucun téléchargement, installation, service, accès D: ou transformation. Aucun commit/push.
+- Prochaine action : attendre validation du bilan et convenir des décisions et compléments documentaires avant autorisation explicite de phase 2.
+
+## Historique antérieur
+Les états IN_PROGRESS ci-dessous décrivent les étapes précédentes ; le bilan qualité des neuf datasets est désormais réalisé, sans démarrage de phase 2.
+
 ## Bilan courant — validateur Category Translation — 2026-10-24
 
 - Phase : 1, IN_PROGRESS ; tâche autorisée : neuvième validateur Category Translation et tests ; statut : DONE.
