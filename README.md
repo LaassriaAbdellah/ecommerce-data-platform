@@ -4,7 +4,17 @@ Projet pédagogique Data Engineering sous Windows et VS Code, pour un PC de 8 Go
 
 ## État du projet
 
-Phase 0 terminée ; **phase 1 documentée, en attente de validation finale** : données Olist présentes, exploration Jupyter Orders/Customers et validateurs Python/Pandas Orders, Customers, Order Items, Payments, Products, Sellers, Reviews, Geolocation et Category Translation mutualisés existants. Aucun pipeline PostgreSQL, orchestration ou streaming implémenté. Voir [la roadmap](AGENTS.md), [la progression](docs/PROGRESS.md) et [les décisions](docs/ARCHITECTURE_DECISIONS.md).
+Les neuf validateurs Olist et la documentation de phase 1 sont présents. L'ingestion PostgreSQL, neuf tables Raw, dix vues Staging et sept tables Marts existent et sont alimentées. La couche **Analytics batch** est désormais automatisée et contrôlée ; dbt, orchestration et streaming restent à développer. Voir [la roadmap](AGENTS.md), [la progression](docs/PROGRESS.md), [l'audit Analytics](docs/ANALYTICS_AUDIT.md) et [les décisions](docs/ARCHITECTURE_DECISIONS.md). Cela ne valide pas automatiquement tous les critères des phases suivantes.
+
+## Analytics en une commande
+
+PostgreSQL doit déjà être disponible et alimenté ; configuration de la connexion via .env, selon .env.example. Aucun service n'est lancé par cette commande :
+
+```powershell
+.\.venv\Scripts\python.exe -B -m src.analytics.run_analytics
+```
+
+Résultats : data/analytics/latest.json pointe vers un snapshot CSV/JSON réussi, ignoré par Git. Les 20 SELECT versionnés couvrent KPI, calendrier, produits, catégories, vendeurs, livraisons et réconciliation. La transaction est en lecture seule ; aucun fait n'est rechargé. Résultats réels : **99 441 commandes**, valeur brute **15 843 553,24 BRL**, panier moyen **160,58 BRL**, **51 contrôles techniques réussis**. Les 576 écarts financiers restent visibles. Définitions, dénominateurs, NULL, prérequis, scripts de reconstruction et tests : [ANALYTICS.md](docs/ANALYTICS.md).
 
 Projet officiel : C:\Users\PC\Documents\Projets stage\ecommerce-data-platform. Utiliser exclusivement son .venv. D: est exclu du développement ; ne pas accéder à ses fichiers ni les modifier.
 
@@ -16,18 +26,20 @@ Source déclarée : [Brazilian E-Commerce Public Dataset by Olist](https://www.k
 - src/validation/orders_validator.py : validate_orders(orders, customers) et point d'entrée main().
 - tests/test_orders_validator.py : cinq tests Orders ; tests/test_environment.py : deux tests d'environnement ; quatorze autres tests pour common, le moteur et Customers.
 - data/processed/ : CSV validé et rapport JSON, ignorés par Git.
-- sql/ et docker/ : emplacements préparés, aucun service configuré.
+- sql/ : DDL Raw/Marts, vues Staging et requêtes Analytics ; docker/ : configuration PostgreSQL existante, non modifiée ici.
 - requirements.txt : dépendances existantes, Pandas et ipykernel verrouillés sur les versions installées.
-- .env.example : modèle sans secret, non chargé automatiquement ; .gitkeep conserve les dossiers vides.
+- .env.example : modèle sans secret ; la connexion charge le fichier local .env, ignoré par Git. .gitkeep conserve les dossiers vides.
 
 ## Documentation technique de phase 1
+
+Pour le socle PostgreSQL et Analytics développé ensuite : [audit réel](docs/ANALYTICS_AUDIT.md), [contrat des KPI et exploitation](docs/ANALYTICS.md), [tableaux de résultats datés](docs/ANALYTICS_RESULTS.md).
 
 - [Dictionnaire des données](docs/DATA_DICTIONARY.md) : neuf sources, 52 colonnes, types et nulls observés, sens prudent des champs, contrats de validation et incertitudes.
 - [Modèle relationnel source](docs/SOURCE_DATA_MODEL.md) : diagramme Mermaid, clés candidates et cardinalités observées, relations obligatoires/facultatives et risques de multiplication des lignes.
 - [Provenance et licence](docs/DATA_PROVENANCE.md) : publication Olist/Kaggle, licence affichée CC BY-NC-SA 4.0, conditions, période locale et inventaire SHA256 ; téléchargement/version exacte et droits d'un usage particulier non présumés.
 - [Bilan qualité global](docs/PHASE1_QUALITY_SUMMARY.md) : neuf rapprochements CSV/rapports et décisions métier avant ingestion.
 
-La mention de documents absents dans le bilan précédent décrit son état historique ; le dictionnaire et le schéma source sont maintenant fournis. SOURCE_DATA_MODEL.md décrit les CSV existants, pas une architecture PostgreSQL ou des contraintes officielles garanties. Aucune transformation ou table nouvelle créée ; phase 2 non commencée.
+SOURCE_DATA_MODEL.md décrit le modèle source CSV, sans présenter ses clés observées comme des garanties officielles. Les développements PostgreSQL ultérieurs sont décrits dans ANALYTICS_AUDIT.md et ANALYTICS.md ; les sections détaillées de validateurs ci-dessous conservent leurs résultats datés de phase 1.
 
 ## Environnement et dépendances
 
@@ -42,7 +54,7 @@ Depuis la racine sur C:, vérifier l'interpréteur et l'espace :
 .\.venv\Scripts\python.exe -B -m pip check
 ```
 
-Espace mesuré lors de l'audit : 7,595 Gio libres, à revérifier avant téléchargement ou installation. Conserver le venv existant. Activation facultative : `.\.venv\Scripts\Activate.ps1` ; si refusée, employer le chemin Python explicite sans modifier la politique PowerShell. Dans VS Code, sélectionner le .venv du projet pour Python **et** le noyau du notebook ; les métadonnées du notebook ne prouvent pas le noyau actuellement sélectionné.
+Espace C: mesuré au début de l'audit Analytics du 2026-10-30 : 1,806 Gio libres, à revérifier avant tout téléchargement. Conserver le venv existant. psycopg[binary] 3.3.6 et python-dotenv 1.2.4 déjà installés sont maintenant déclarés dans requirements.txt, sans réinstallation. Activation facultative : `.\.venv\Scripts\Activate.ps1`. Dans VS Code, sélectionner le .venv du projet pour Python et le noyau du notebook ; la sélection effective de l'interface reste à confirmer manuellement.
 
 ## Exécuter le validateur
 
@@ -318,10 +330,10 @@ Les indicateurs listent aussi les catégories inutilisées, les libellés anglai
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m pytest tests/test_orders_validator.py -v -p no:cacheprovider
-.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --ignore=tests/test_orders_ingestion.py --ignore=tests/test_database_connection.py
 ```
 
-Résultats actuels (2026-10-24) : suite complète **569 passed in 15.01s** (suite existante relancée pour la documentation, aucun test modifié). pip check sans incohérence. Couverture encore partielle des autres validateurs.
+Les 569 tests historiques de validation restent présents. Des tests Analytics unitaires et PostgreSQL temporaires s'ajoutent ; résultats finaux dans PROGRESS.md, commandes d'intégration dans ANALYTICS.md. Le test historique d'ingestion écrit dans raw.orders permanent : il est exclu de cette vérification, sans modification de son code. Les tests PostgreSQL Analytics sont activés explicitement par SHOPFLOW_RUN_ANALYTICS_INTEGRATION=1.
 
 ## Git, ressources et suite
 
@@ -330,10 +342,10 @@ git status --short --branch
 git check-ignore -v data/olist_orders_dataset.csv data/processed/orders_validated.csv data/processed/orders_quality_report.json
 ```
 
-Seul data/.gitkeep est suivi sous data/. Le notebook, le module et les tests de phase 1 sont encore non suivis au début de l'audit. Aucun commit/push sans accord.
+Les sources, sorties et nouveaux snapshots data/analytics restent exclus de Git. Aucun commit/push pendant cette mission.
 
-Dépôt : https://github.com/LaassriaAbdellah/ecommerce-data-platform ; HEAD vérifié : 7df7e27. Documentation en français ; code et noms techniques en anglais, snake_case, tests test_*.py.
+Dépôt : https://github.com/LaassriaAbdellah/ecommerce-data-platform ; HEAD observé le 2026-10-30 : 7f86bd6. Documentation en français ; code et noms techniques en anglais, snake_case, tests test_*.py.
 
-Exploration order_items réalisée en lecture seule le 2026-10-24 : voir [le rapport](docs/ORDER_ITEMS_EXPLORATION.md) et notebooks/02_order_items_exploration.ipynb. Le validateur est désormais implémenté et ses résultats attendent validation de l'étudiant ; Products est désormais implémenté et testé ; ses résultats attendent validation. Sellers est désormais implémenté et testé, en attente de validation. Reviews est désormais implémenté et testé, en attente de validation. Geolocation est désormais implémenté et testé, en attente de validation ; aucun dataset suivant commencé. Cela ne modifie pas la roadmap : restent notamment les contrôles inter-tables, la vérification de reconstruction des dépendances, les cas limites et les décisions d'ingestion ; dictionnaire et schéma source désormais documentés. Aucun PostgreSQL ni phase suivante lancé. Aucun service lourd requis ; Docker/WSL2 restent à vérifier lors d'une phase qui en a besoin.
+La prochaine étape sera choisie après validation des résultats Analytics. Restent notamment le rafraîchissement contrôlé des Marts après nouvelle ingestion, une reconstruction complète sur une base isolée, dbt et la démonstration des reprises sur incident. Le bootstrap SQL a été testé deux fois sur trois commandes et des objets temporaires seulement. Aucun dashboard ou nouveau service n'est lancé automatiquement.
 
 Les événements de streaming futurs seront synthétiques et séparés des sources historiques ; les paiements en BRL ne sont pas automatiquement un chiffre d'affaires comptable.

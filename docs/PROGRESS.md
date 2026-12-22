@@ -1,5 +1,121 @@
 # Progression — E-Commerce Data Platform
 
+## État courant — Analytics batch — 2026-10-30
+
+- Phase / périmètre : socle PostgreSQL batch et Analytics SQL ; cette mission est DONE.
+  La roadmap complète, dbt et les critères de reprise/rollback de l'ingestion ne sont
+  pas déclarés terminés. Aucun dashboard, orchestration ou streaming commencé.
+- Audit réel : neuf Raw, dix vues Staging, quatre dimensions et trois faits Marts
+  existants et alimentés. 1 550 922 lignes Raw. Aucun rechargement de ces tables.
+- Créés : src/analytics/{__init__,engine,run_analytics}.py ; 20 SELECT dans
+  sql/analytics ; sql/create_raw_tables.sql et sql/create_marts.sql ;
+  tests/test_analytics.py et tests/test_analytics_integration.py ;
+  docs/ANALYTICS.md, ANALYTICS_AUDIT.md et ANALYTICS_RESULTS.md.
+- Modifiés : README.md, requirements.txt, .env.example,
+  docs/ARCHITECTURE_DECISIONS.md et ce suivi. Les changements antérieurs du suivi
+  sont conservés. sql/create_staging_views.sql était déjà présent, laissé intact.
+- Dépendances psycopg[binary] 3.3.6 et python-dotenv 1.2.4 déclarées ; aucune
+  installation, aucun téléchargement ni modification du venv.
+- Résultats PostgreSQL réels : 99 441 commandes, 98 666 montants connus,
+  15 843 553,24 BRL de valeur brute, panier 160,577638 BRL ; 96 096 clients
+  distincts ; 112 650 articles ; 16 008 872,12 BRL de paiements ; 2 961 commandes
+  multi-paiements ; 6 534 retards / 96 470 livraisons comparables, soit 6,77309 %.
+- Réconciliation : 98 665 comparables ; 98 089 égales, 367 paiements supérieurs,
+  209 inférieurs. 775 commandes sans articles et une sans paiement. Écart des
+  comparables +2 870,39 BRL ; écart global +165 318,88 BRL. Aucune correction.
+- 51 contrôles techniques réussis. Qualité Orders 99 168 valid / 273 review,
+  conservée. 610 produits sans catégorie, 13 sans traduction ; 768 commandes
+  sans avis ; 7 Sellers et 278 Customers sans préfixe Geolocation restent des
+  observations, pas des erreurs ajoutées.
+- Automatisation réellement exécutée plusieurs fois via
+  `.\.venv\Scripts\python.exe -B -m src.analytics.run_analytics` : code 0.
+  Dernier run : 20261030T221247_63fff692ea53 ; collecte 17,329 s (mesure ponctuelle).
+  Transaction read_only=on, repeatable read ; 20 CSV et report.json,
+  data/analytics/latest.json pointe vers ce succès. Les 20 CSV sont identiques
+  octet par octet au passage réussi précédent. Résultats générés ignorés par Git.
+- Tests réellement exécutés : suite avec intégration activée,
+  `python -B -m pytest -q -p no:cacheprovider --ignore=tests/test_orders_ingestion.py`
+  : **601 passed in 140.44s**, zéro échec. Après le dernier ajout de garde sur les
+  fichiers SQL requis : **11 passed in 0.89s** pour tests/test_analytics.py, puis
+  nouvelle exécution réelle Analytics réussie. La suite entière n'a pas été
+  relancée après cette dernière garde ; le nouveau test est couvert par le passage ciblé.
+- Tests Analytics PostgreSQL : fixtures pg_temp seulement, panier, NULL/ensemble
+  vide, dénominateurs de retard, clients récurrents, mois vides, croissance,
+  frontières temporelles, finances, multi-paiements, absence de fanout et bootstrap.
+  31 tests Analytics ciblés ont réussi avant l'ajout de la dernière garde SQL.
+- Bootstrap Raw/Staging/Marts appliqué deux fois à trois commandes et leurs
+  dépendances dans des objets temporaires : pas de duplication, 42 contrôles SQL
+  réussis. Pas de reconstruction complète d'une nouvelle base ni de bootstrap
+  appliqué aux schémas permanents. Le refresh des Marts reste à concevoir.
+- Test historique d'ingestion volontairement exclu : il écrit dans raw.orders
+  permanent. Il n'est pas déclaré réussi. Tous les tests préexistants sont inchangés.
+- Incident initial : DiskFull 53100 sur mémoire partagée /PostgreSQL pendant les
+  contrôles parallèles. Résolu dans la seule transaction Analytics par
+  max_parallel_workers_per_gather=0 et jit=off ; aucun réglage global Docker/WSL/PG.
+- Vérifications : pip check = No broken requirements found ; git diff --check
+  réussi (avertissements LF/CRLF seulement) ; 66 empreintes SHA256 antérieures
+  protégées inchangées. Sources, sorties de validation, validateurs, tests et
+  anciens SQL conservés. Aucun commit, push ou accès à D:.
+- Ressources : 1,806 Gio libres sur C: à l'audit, 0,100 Gio au dernier contrôle,
+  avec un minimum observé de 0,082 Gio. Tous les exports Analytics occupent environ
+  3,97 Mo au total ; la cause de la baisse d'espace globale n'est pas établie.
+  Aucun fichier personnel supprimé. Libération manuelle nécessaire avant travaux lourds.
+- Prochaine action : validation pédagogique des résultats et libération manuelle
+  d'espace sur C:, puis choix du prochain incrément. Pas de nouvelle phase automatique.
+
+| Date | Périmètre | Tâche | Statut | Vérification réelle |
+|---|---|---|---|---|
+| 2026-10-30 | Analytics | Audit dépôt et PostgreSQL | DONE | Catalogue, volumes et contraintes lus en lecture seule |
+| 2026-10-30 | Analytics | KPI et analyses SQL | DONE | 20 SELECT, 51 contrôles, exports réels répétés |
+| 2026-10-30 | Analytics | Automatisation et tests | DONE | Suite 601 passed ; dernière garde 11 passed ; réexécution code 0 |
+| 2026-10-30 | SQL | Bootstrap des prérequis manquants | DONE | Double application pg_temp, trois commandes, données permanentes intactes |
+| 2026-10-30 | Documentation | Définitions, résultats, ADR et README | DONE | Résultats issus des exports et limites explicites |
+| 2026-10-30 | Ressources | Espace C: critique | BLOCKED | Environ 0,100 Gio libre ; action manuelle avant travaux lourds |
+
+## Historique — capture reproductible des vues Staging — 2026-10-28
+
+- Tâche autorisée : enregistrer les dix vues existantes sans modifier leur logique ni appliquer le script ; statut : DONE.
+- Créé : sql/create_staging_views.sql. Modifié : docs/PROGRESS.md uniquement parmi les fichiers existants.
+- Définitions relues dans pg_views de shopflow_db via transaction read_only ; inventaire exact des neuf stg_* et geo_zip_reference contrôlé.
+- Script : BEGIN, CREATE SCHEMA IF NOT EXISTS staging, neuf CREATE OR REPLACE VIEW stg_* puis geo_zip_reference, COMMIT. Les tables Raw existantes sont des prérequis ; ce fichier ne reconstruit pas à lui seul toute la base.
+- Captures fidèles des SELECT du catalogue, types/casts/ordre des colonnes/alias conservés. Aucun changement de TRIM, délais calendaires, moyenne géographique ou règles de qualité.
+- Une commande PowerShell d'application manuelle est fournie dans l'en-tête avec psql -X et ON_ERROR_STOP=1. Elle écrit les définitions et n'a pas été exécutée. Aucun DROP, CASCADE, rechargement ou marts créé.
+- Vérifications réellement exécutées : dix EXPLAIN (FORMAT JSON) sur les SELECT en lecture seule, sans ANALYZE ; dix définitions du fichier identiques au catalogue ; ordre des dépendances et enveloppe transactionnelle contrôlés.
+- Les SELECT ont été validés par le serveur ; le script DDL complet n'a pas été appliqué, même avec rollback. Reconstruction et double application restent donc à tester dans un environnement isolé lors d'une tâche ultérieure.
+- Catalogue relu après capture : définitions des dix vues inchangées. 71 empreintes SHA256 protégées inchangées (sources, sorties, code, tests et notebooks).
+- Tests : .venv/Scripts/python.exe -B -m pytest -q -p no:cacheprovider --ignore=tests/test_orders_ingestion.py --ignore=tests/test_database_connection.py ; 569 passed in 40.88s. Tests d'intégration PostgreSQL non relancés ; aucune écriture en base.
+- Aucun Python, dépendance, Docker, CSV, ancien SQL ou règle modifié. Aucun commit/push.
+- Prochaine action proposée : ajouter les contrôles SQL Staging en lecture seule, avec résultats attendus et distinction anomalies métier/erreurs de transformation ; attendre validation avant cette nouvelle tâche.
+
+## Historique antérieur
+L'absence de fichier SQL Staging mentionnée dans l'audit ci-dessous est résolue par cette capture ; la consolidation complète du DDL Raw et des tests SQL reste à réaliser.
+
+## Bilan courant — audit de synchronisation Raw/Staging — 2026-10-28
+
+- Tâche : comparer le rapport de synchronisation joint, le dépôt et PostgreSQL ; statut : DONE pour l'audit initial. Versionnement SQL et tests Staging : TODO, plan soumis à validation. Aucun marts créé.
+- Base auditée via psycopg en transaction explicitement read_only, timeout SQL local : shopflow_db, utilisateur shopflow, PostgreSQL 17.11. Aucun DDL/DML exécuté ; aucun pipeline d'ingestion relancé.
+- Neuf tables Raw présentes, clés primaires et colonnes qualité confirmées. Volumes : Orders 99 441, Customers 99 441, Products 32 951, Sellers 3 095, Items 112 650, Payments 103 886, Reviews 99 224, Category Translation 71, Geolocation 1 000 163 ; total 1 550 922.
+- Neuf vues staging.stg_* présentes, chacune conservant le volume Raw correspondant ; définitions réelles lues via pg_views et concordantes avec le rapport joint. staging.geo_zip_reference : 19 015 lignes et préfixes distincts, somme observations_count=1 000 163. Schéma marts absent.
+- Colonnes quality_status/count/issues conservées ; Orders a 99 168 valid et 273 review, autres tables toutes valid ; zéro écart entre quality_issue_count et longueur JSONB des motifs.
+- Réconciliation financière en agrégations séparées par commande : 98 665 comparables, 98 089 égales, 367 paiements supérieurs, 209 inférieurs ; 576 écarts reproduits, sans correction.
+- Livraisons delivered : 96 478 commandes, 96 470 avec dates livraison/estimation exploitables, délai moyen 12,49685 jours calendaires ; 6 534 retards par jour, 7 826 par timestamp. Différence de définition explicitée, pas divergence de données déduite.
+- Reviews : positive 76 470, negative 14 575, neutral 8 179. has_comment SQL/TRIM : 40 968 true et 58 256 false ; contrôle de tout espacement : 40 950 commentaires, écart de 18 lignes. Aucune modification silencieuse.
+- Dépôt : ingestion générique par lots 5 000/COPY/temp tables/ON CONFLICT, ancien orders_loader par lots 1 000 ; Geolocation rechargé par DELETE dans la transaction. Pas d'upsert de valeurs modifiées ; risque de réinitialisation des identités Geolocation à chaque rechargement.
+- Écarts à consolider : préfixes Customers/Sellers/Geolocation stockés INTEGER et convertis par prepare_batch(), contrairement à la décision textuelle de phase 1 ; pas de correction appliquée. Le Raw typé ne conserve donc pas toute la représentation source.
+- SQL présent : create_remaining_tables.sql couvre six créations mais ni Orders/Customers/Products, ni le schéma Raw, ni les vues Staging. Reconstruction complète depuis le dépôt non démontrée. Aucune FK Raw observée parmi les contraintes cataloguées.
+- Dépendances installées psycopg 3.3.6 et python-dotenv 1.2.4 mais absentes de requirements.txt ; .env.example encore décrit comme non chargé alors que connection.py charge .env. Aucun secret affiché.
+- check_keys.py emploie encore review_id seul et le préfixe Geolocation comme clés : diagnostic à corriger ultérieurement, sans effet supposé sur les bonnes clés SQL/config actuelles.
+- Numérotation : le rapport joint appelle Phase 3 la Staging SQL et Phase 4 les marts ; AGENTS.md place modélisation/dbt en phase 3 et Airflow en phase 4. Ne pas prétendre dbt ou Airflow réalisés, ne pas renuméroter automatiquement.
+- Docker CLI : accès au pipe moteur et lecture de configuration refusés dans cet outil ; audit poursuivi par connexion PostgreSQL TCP réussie. Aucun démarrage/arrêt de conteneur ou volume effectué.
+- Tests réellement exécutés : pytest -q -p no:cacheprovider avec exclusion explicite des deux nouveaux fichiers d'intégration : 569 passed in 55.63s. Test connexion séparé : 1 passed in 130.96s. Total 570 tests réussis sur ces deux exécutions ; pas de suite complète de 571 tests revendiquée.
+- test_orders_ingestion_idempotence non exécuté : il appelle load_orders() et écrit dans raw.orders ; exclu pour préserver le caractère lecture seule de cet audit. Lecture seule PostgreSQL vérifiée indépendamment.
+- pip check : No broken requirements found. Aucun code/source/SQL de transformation modifié, aucune installation, commit/push ou création de marts.
+- Modifié pendant cette intervention : docs/PROGRESS.md uniquement, pour enregistrer les résultats réels.
+- Plan proposé : d'abord extraire les définitions SQL en sql/create_staging_views.sql (ordre neuf vues puis geo_zip_reference, transaction, CREATE OR REPLACE), ensuite contrôles SQL en lecture seule ; consolider DDL Raw/dépendances et documentation avec décisions explicites, puis proposer les grains marts sans les créer. Attendre validation avant la prochaine tâche.
+
+## Historique antérieur
+Les mentions suivantes de phase 2 non commencée décrivent l'état antérieur aux travaux manuels signalés le 28 octobre. L'ingestion Raw et les vues Staging sont maintenant observées en base ; leur reproductibilité depuis le dépôt reste à consolider.
+
 ## Bilan courant — documentation technique finale de phase 1 — 2026-10-24
 
 - Phase : 1 ; tâche autorisée : finaliser la documentation technique ; statut : DONE. Documentation des neuf sources et bilan disponibles, validation finale utilisateur attendue. Aucune phase 2 commencée.
@@ -636,3 +752,18 @@ Diagnostic 2026-10-22 : BLOCKED. enums.py (1619 octets) et pygments/styles/__ini
 Diagnostic 2026-10-22 : BLOCKED. Deux fichiers integralement nuls : pip/_vendor/chardet/enums.py (1619 octets), pygments/styles/__init__.py (2009). References C: sans nul, SHA256 differents. Scan interrompu WinError 1392 (repertoire pip/_internal/cli/__pycache__ illisible). chkdsk D: /scan : acces refuse, snapshot error, sortie 1. Test 64 Kio fsync/3 lectures SHA256 OK. Aucune reinstallation ni renommage. Suite : chkdsk /scan en PowerShell administrateur.
 Preuves : enums.py SHA256 D=478ae5ef84eaf9561c19a6bbbb1fc439f226386a332f56fdc5ed4c64bf13b2ae C=468770e29eb5560f54fa80a8e9e52e4fbb83ccac086c2680d791f06ef0a808d9 ; styles/__init__.py D=7be12613e0282ea3fedac4a4c669127b334af0a349321a7a52de261878f5dc77 C=daf8062a76f2b749dffc248312d3211f1a693d200faf68da7f39791625c5b86b.
 Test fichier conserve : .migration-temp/diagnostic-d6b73b8ac1c7469491e7b51ffd8d34aa.bin ; SHA256 d3fa6c28c53e7798df103f2a29bdff780ba81d2fd4fe43fd7594bb23d79b4a00. Lanceur 268152 octets, SHA256 3052784F3683C2BBE95F59560EB311E75F1EAC7AA5476A91BBD9FE4D2AEF880A identique au modele local. Aucun changement des sources, Docker, WSL ou Git.
+
+## 2026-10-30 — Analytics : audit et requêtes — IN_PROGRESS
+- Mission autorisée : KPI et analyses SQL, automatisation Python et exports, sans dashboard.
+- Audit réel : neuf Raw, dix vues Staging et sept tables Marts alimentées ; 99 441 commandes, 112 650 articles et 103 886 paiements. DDL Marts absent du dépôt au démarrage.
+- Disque C: : 1,806 Gio libres à l'audit. Aucune installation ni relance Docker/ingestion.
+- Créés : sql/analytics/*.sql ; agrégations séparées par commande, calendrier dim_date, contrôles techniques distincts des écarts métier. Tests de ces nouveaux fichiers : à exécuter.
+- Prochaine action : runner en lecture seule, tests SQL sur fixtures temporaires, exports et documentation.
+
+### Analytics — première validation fonctionnelle — 2026-10-30 — DONE
+- Créés : src/analytics/{engine,run_analytics,__init__}.py, tests/test_analytics*.py, SQL KPI et contrôles.
+- Dépendances psycopg[binary] 3.3.6 et python-dotenv 1.2.4 déjà installées ajoutées à requirements.txt ; aucun téléchargement.
+- Exécution réelle : 99 441 commandes, valeur brute 15 843 553,24 BRL, panier 160,577638 BRL ; 42 contrôles SQL réussis.
+- Tests ciblés : 26 passed in 16.84s, dont 17 tests PostgreSQL explicites (fixtures temporaires et contrôles réels).
+- Incident initial réel : DiskFull 53100 sur mémoire partagée /PostgreSQL, contrôle SQL parallèle. Résolu pour cette session par max_parallel_workers_per_gather=0 et jit=off ; aucune configuration globale ou donnée modifiée.
+- Ajouts suivants (volumes attendus, couverture, bootstrap SQL) : vérifications encore à exécuter. Prochaine action : tests de reconstruction temporaire et bilan final.
